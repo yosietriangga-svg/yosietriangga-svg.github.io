@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Portal Link Terkunci</title>
+<meta name="claude:search" content="Portal web untuk membagikan banyak link unduhan di balik satu kata sandi, mirip file berpassword di MediaFire. Pengirim membuat kode terenkripsi dari daftar link, penerima memasukkan kode dan kata sandi untuk membuka daftar unduhan. Tampilan bersih, mendukung mode gelap.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#14171f;--mut:#667085;--bd:#e4e7ee;--ac:#2f6bff;--act:#fff;--ok:#0f9d58;--err:#d93025;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1118;--card:#171b25;--tx:#eef1f7;--mut:#98a2b3;--bd:#272d3b;--ac:#6d98ff;--act:#0e1118;--ok:#4cd08a;--err:#ff7b72}}
+:root[data-theme="dark"]{--bg:#0e1118;--card:#171b25;--tx:#eef1f7;--mut:#98a2b3;--bd:#272d3b;--ac:#6d98ff;--act:#0e1118;--ok:#4cd08a;--err:#ff7b72}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.4rem;margin:8px 0 4px}
+p.sub{color:var(--mut);margin:0 0 18px;font-size:.92rem}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;color:var(--mut);padding:10px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--ac);color:var(--act)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px}
+label{display:block;font-size:.85rem;font-weight:600;margin:12px 0 5px}
+label:first-child{margin-top:0}
+input,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px}
+textarea{min-height:110px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--ac);outline-offset:-1px}
+.btn{display:inline-block;border:0;background:var(--ac);color:var(--act);padding:12px 16px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;text-align:center}
+.btn.full{width:100%;margin-top:14px}
+.btn.sm{padding:8px 12px;font-size:.85rem}
+.btn.ghost{background:none;color:var(--ac);border:1px solid var(--bd)}
+.msg{margin-top:12px;font-size:.9rem;min-height:1.2em}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+.hint{color:var(--mut);font-size:.8rem;margin-top:5px}
+ul{list-style:none;margin:14px 0 0;padding:0}
+li{display:flex;align-items:center;gap:10px;border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+li .t{flex:1;min-width:0}
+li .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .h{color:var(--mut);font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+li .b{display:flex;gap:6px;flex-shrink:0}
+.hide{display:none}
+h2{font-size:1.1rem;margin:0}
+</style>
+</head>
+<body>
+<main>
+  <h1>🔐 Portal Link Terkunci</h1>
+  <p class="sub">Satu kata sandi, banyak link unduhan. Link dienkripsi di browser (AES-256), jadi tidak bisa dibaca tanpa sandi.</p>
+
+  <div class="tabs">
+    <button id="tOpen" class="on" type="button">Buka link</button>
+    <button id="tMake" type="button">Buat portal</button>
+  </div>
+
+  <section id="pOpen" class="card">
+    <label for="code">Kode portal</label>
+    <textarea id="code" placeholder="Tempel kode PW1.… dari pengirim" autocomplete="off" spellcheck="false"></textarea>
+    <label for="pw">Kata sandi</label>
+    <input id="pw" type="password" autocomplete="off" placeholder="Masukkan kata sandi">
+    <button id="bOpen" class="btn full" type="button">Buka</button>
+    <div id="mOpen" class="msg"></div>
+    <div id="result" class="hide">
+      <h2 id="rTitle"></h2>
+      <ul id="rList"></ul>
+    </div>
+  </section>
+
+  <section id="pLock" class="card hide">
+    <h2>Khusus pemilik</h2>
+    <p class="hint" style="margin:6px 0 0">Masukkan sandi pemilik untuk membuat portal baru.</p>
+    <label for="opw">Sandi pemilik</label>
+    <input id="opw" type="password" autocomplete="off" placeholder="Sandi pemilik">
+    <button id="bLock" class="btn full" type="button">Masuk</button>
+    <div id="mLock" class="msg"></div>
+  </section>
+
+  <section id="pMake" class="card hide">
+    <label for="title">Judul portal</label>
+    <input id="title" placeholder="Contoh: Materi Kelas 10">
+    <label for="links">Daftar link</label>
+    <textarea id="links" placeholder="Satu link per baris&#10;Nama file | https://contoh.com/file1&#10;https://contoh.com/file2" spellcheck="false"></textarea>
+    <div class="hint">Format: <b>Nama | URL</b> atau URL saja. Hanya http/https.</div>
+    <label for="mpw">Kata sandi</label>
+    <input id="mpw" type="text" autocomplete="off" placeholder="Minimal 6 karakter">
+    <button id="bMake" class="btn full" type="button">Buat kode</button>
+    <div id="mMake" class="msg"></div>
+    <div id="out" class="hide">
+      <label for="outCode">Kode portal (bagikan bersama sandi)</label>
+      <textarea id="outCode" readonly></textarea>
+      <button id="bCopy" class="btn ghost sm" type="button" style="margin-top:8px">Salin kode</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const te=new TextEncoder(),td=new TextDecoder();
+
+function toB64(u){let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function fromB64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+
+async function deriveKey(pw,salt){
+  const m=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+
+async function encrypt(obj,pw){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const key=await deriveKey(pw,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,te.encode(JSON.stringify(obj))));
+  const all=new Uint8Array(28+ct.length);all.set(salt,0);all.set(iv,16);all.set(ct,28);
+  return 'PW1.'+toB64(all);
+}
+
+async function decrypt(code,pw){
+  code=code.trim();
+  if(!code.startsWith('PW1.'))throw new Error('format');
+  const all=fromB64(code.slice(4));
+  const key=await deriveKey(pw,all.slice(0,16));
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(16,28)},key,all.slice(28));
+  return JSON.parse(td.decode(pt));
+}
+
+function parseLinks(text){
+  const items=[];
+  for(const raw of text.split('\n')){
+    const line=raw.trim();if(!line)continue;
+    let name='',url=line;
+    const i=line.indexOf('|');
+    if(i>-1){name=line.slice(0,i).trim();url=line.slice(i+1).trim()}
+    let u;try{u=new URL(url)}catch(e){throw new Error('Link tidak valid: '+line)}
+    if(u.protocol!=='http:'&&u.protocol!=='https:')throw new Error('Hanya http/https: '+line);
+    items.push({n:name||u.hostname,u:u.href});
+  }
+  return items;
+}
+
+function msg(el,t,c){el.textContent=t;el.className='msg'+(c?' '+c:'')}
+
+let owner=false;
+const OWNER_HASH='ecf3176d1618a6160d036b81cd85a460961764424406418dca6383a021d9a3bb';
+async function ownerHash(pw){
+  const m=await crypto.subtle.importKey('raw',te.encode(pw.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);
+  const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode('portal-owner-v1'),iterations:150000,hash:'SHA-256'},m,256));
+  return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+}
+function setTab(open){
+  $('pOpen').classList.toggle('hide',!open);
+  $('pLock').classList.toggle('hide',open||owner);
+  $('pMake').classList.toggle('hide',open||!owner);
+  $('tOpen').classList.toggle('on',open);$('tMake').classList.toggle('on',!open);
+}
+$('bLock').onclick=async()=>{
+  const m=$('mLock');
+  if(!$('opw').value){msg(m,'Masukkan sandi pemilik.','err');return}
+  msg(m,'Memeriksa…');
+  try{
+    if(await ownerHash($('opw').value)===OWNER_HASH){owner=true;$('opw').value='';msg(m,'');setTab(false)}
+    else msg(m,'Sandi pemilik salah.','err');
+  }catch(e){msg(m,'Gagal memeriksa sandi.','err')}
+};
+$('opw').addEventListener('keydown',e=>{if(e.key==='Enter')$('bLock').click()});
+$('tOpen').onclick=()=>setTab(true);
+$('tMake').onclick=()=>setTab(false);
+
+$('bMake').onclick=async()=>{
+  const m=$('mMake');$('out').classList.add('hide');
+  try{
+    const pw=$('mpw').value;
+    if(pw.length<6)throw new Error('Kata sandi minimal 6 karakter.');
+    const links=parseLinks($('links').value);
+    if(!links.length)throw new Error('Isi minimal satu link.');
+    msg(m,'Mengenkripsi…');
+    const code=await encrypt({t:$('title').value.trim()||'Daftar unduhan',l:links},pw);
+    $('outCode').value=code;$('out').classList.remove('hide');
+    msg(m,links.length+' link dikunci. Bagikan kode dan kata sandi ke penerima.','ok');
+  }catch(e){msg(m,e.message,'err')}
+};
+
+async function copyText(text){
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true}}catch(e){}
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text;ta.setAttribute('readonly','');
+    ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta);ta.focus();ta.select();ta.setSelectionRange(0,text.length);
+    const ok=document.execCommand('copy');ta.remove();return ok;
+  }catch(e){return false}
+}
+
+$('bCopy').onclick=async()=>{
+  const t=$('outCode');
+  if(await copyText(t.value)){msg($('mMake'),'Kode disalin.','ok')}
+  else{t.focus();t.select();msg($('mMake'),'Salin otomatis diblokir. Tekan lama pada kode yang terpilih, lalu pilih Salin.','err')}
+};
+
+$('bOpen').onclick=async()=>{
+  const m=$('mOpen');$('result').classList.add('hide');
+  try{
+    if(!$('code').value.trim())throw new Error('Tempel kode portal dulu.');
+    if(!$('pw').value)throw new Error('Masukkan kata sandi.');
+    msg(m,'Membuka…');
+    let d;
+    try{d=await decrypt($('code').value,$('pw').value)}
+    catch(e){throw new Error('Kata sandi salah atau kode rusak.')}
+    $('rTitle').textContent=d.t;
+    const ul=$('rList');ul.textContent='';
+    for(const it of d.l){
+      let ok=false;try{const p=new URL(it.u).protocol;ok=p==='http:'||p==='https:'}catch(e){}
+      if(!ok)continue;
+      const li=document.createElement('li');
+      const t=document.createElement('div');t.className='t';
+      const n=document.createElement('div');n.className='n';n.textContent=it.n;
+      const h=document.createElement('div');h.className='h';h.textContent=new URL(it.u).hostname;
+      t.append(n,h);
+      const b=document.createElement('div');b.className='b';
+      const a=document.createElement('a');a.className='btn sm';a.textContent='Unduh';
+      a.href=it.u;a.target='_blank';a.rel='noopener noreferrer';
+      const c=document.createElement('button');c.type='button';c.className='btn ghost sm';c.textContent='Salin';
+      c.onclick=async()=>{c.textContent=(await copyText(it.u))?'Tersalin':'Gagal';setTimeout(()=>c.textContent='Salin',1500)};
+      b.append(a,c);li.append(t,b);ul.append(li);
+    }
+    $('result').classList.remove('hide');
+    msg(m,'Terbuka: '+ul.children.length+' link.','ok');
+  }catch(e){msg(m,e.message,'err')}
+};
+</script>
+</body>
+</html>
